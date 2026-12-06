@@ -17,6 +17,11 @@ module PagesHelper
     other_regions_html.join.html_safe
   end
 
+  def top_city_link(row)
+    query = row["state"].present? ? { by_city_name: row["city"], by_state_name: row["state"] } : { by_city_no_state: row["city"], by_country: row["country"] }
+    link_to [ row["city"], row["state"], country_name(row["country"]) ].compact_blank.join(", "), map_path(query)
+  end
+
   def title_for_path(path, region = nil)
     title = region.nil? ? title_for_map_path(path) : title_for_region_path(path, region)
     title

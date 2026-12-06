@@ -267,7 +267,7 @@ module Api
         end
 
         if params[:no_details] == "1"
-          except = %i[country last_updated_by_user_id description region_id zone_id website phone ic_active is_stern_army date_last_updated created_at users_count user_submissions_count place_id]
+          except = %i[last_updated_by_user_id description region_id zone_id website phone ic_active is_stern_army date_last_updated created_at users_count user_submissions_count place_id]
           includes = %i[machine_names_first machine_ids num_machines]
         elsif params[:no_details] == "2"
           except = %i[street city state zip country updated_at location_type_id operator_id country last_updated_by_user_id description region_id zone_id website phone ic_active is_stern_army date_last_updated created_at users_count user_submissions_count place_id all_ages payment_type]
@@ -426,7 +426,7 @@ module Api
         if params[:no_details] == "1"
           location = Location.includes(:location_machine_xrefs, :last_updated_by_user).find(params[:id])
           methods = %i[last_updated_by_username last_updated_by_operator_id last_updated_by_admin_title last_updated_by_contributor_rank last_updated_by_flag last_updated_by_user_deleted operator_has_email operator_email_opt_in operator_phone_opt_in operator_website num_machines lpx_count upcoming_events_count]
-          except = %i[zone_id created_at region_id is_stern_army country]
+          except = %i[zone_id created_at region_id is_stern_army]
 
           if params[:user_id].present?
             life_list_machine_ids = UserMachineXref.where(user_id: params[:user_id], machine_id: location.location_machine_xrefs.map(&:machine_id)).pluck(:machine_id).to_set
@@ -439,12 +439,12 @@ module Api
           location = Location.includes(:last_updated_by_user).find(params[:id])
           includes = []
           methods = %i[last_updated_by_username last_updated_by_operator_id last_updated_by_admin_title last_updated_by_contributor_rank last_updated_by_flag last_updated_by_user_deleted num_machines]
-          except = %i[zone_id created_at region_id is_stern_army country]
+          except = %i[zone_id created_at region_id is_stern_army]
         elsif params[:no_details] == "2"
           location = Location.includes(:machines).find(params[:id])
           includes = []
           methods = %i[machine_names_first_no_year num_machines]
-          except = %i[phone website updated_at region_id description operator_id date_last_updated last_updated_by_user_id ic_active zone_id created_at is_stern_army country users_count user_submissions_count place_id]
+          except = %i[phone website updated_at region_id description operator_id date_last_updated last_updated_by_user_id ic_active zone_id created_at is_stern_army users_count user_submissions_count place_id]
         else
           location = Location.includes(location_machine_xrefs: [ :user, :machine, { machine_conditions: :user }, { machine_score_xrefs: :user } ]).find(params[:id])
           includes = [ location_machine_xrefs: { include: { machine_conditions: { methods: %i[username operator_id admin_title contributor_rank flag] }, machine_score_xrefs: { methods: %i[username operator_id admin_title contributor_rank flag] } }, methods: %i[last_updated_by_username name manufacturer year] } ]
@@ -548,7 +548,7 @@ module Api
             else
               ""
             end
-            { label: "#{l.city}#{suffix}", value: "#{l.city}#{l.state.present? ? ", #{l.state}" : ""}" }
+            { label: "#{l.city}#{suffix}", value: "#{l.city}#{l.state.present? ? ", #{l.state}" : ""}", city: l.city, state: l.state.presence, country: l.country }
           end
         else
           locations = []
@@ -566,7 +566,7 @@ module Api
       formats [ "json" ]
       def autocomplete
         if params.fetch(:name, "").length > 2
-          locations = Location.autocomplete_by_name(params[:name]).map { |l| { label: "#{l.name} (#{l.city}#{l.state.blank? ? '' : ', '}#{l.state})", value: l.name, id: l.id } }
+          locations = Location.autocomplete_by_name(params[:name]).map { |l| { label: "#{l.name} (#{l.city}#{l.state.blank? ? '' : ', '}#{l.state})", value: l.name, id: l.id, city: l.city, state: l.state.presence, country: l.country } }
         else
           locations = []
         end
@@ -582,12 +582,12 @@ module Api
       description "Fetch top 10 cities by number of locations"
       formats [ "json" ]
       def top_cities
-        top_cities = Rails.cache.fetch("top_cities_cache", expires_in: 1.hour) do
+        top_cities = Rails.cache.fetch("top_cities_with_country_cache", expires_in: 1.hour) do
           Location.select(
             [
-              :city, :state, Arel.star.count.as("location_count")
+              :city, :state, :country, Arel.star.count.as("location_count")
             ]
-          ).order(:location_count).reverse_order.group(:city, :state).limit(10)
+          ).order(:location_count).reverse_order.group(:city, :state, :country).limit(10)
         end
 
         return_response(top_cities, nil)
@@ -599,14 +599,14 @@ module Api
       def top_cities_by_machine
         xid = Arel::Table.new("location_machine_xrefs")
         lid = Arel::Table.new("locations")
-        top_cities_by_machine = Rails.cache.fetch("top_cities_by_machine_cache", expires_in: 1.hour) do
+        top_cities_by_machine = Rails.cache.fetch("top_cities_by_machine_with_country_cache", expires_in: 1.hour) do
           Location.select(
             [
-              :city, :state, Arel.star.count.as("machines_count")
+              :city, :state, :country, Arel.star.count.as("machines_count")
             ]
           ).joins(
             Location.arel_table.join(LocationMachineXref.arel_table).on(xid[:location_id].eq(lid[:id])).join_sources
-          ).order(:machines_count).reverse_order.group(:city, :state).limit(10)
+          ).order(:machines_count).reverse_order.group(:city, :state, :country).limit(10)
         end
 
         return_response(top_cities_by_machine, nil)
@@ -648,8 +648,8 @@ module Api
       description "Fetch biggest locations by number of number"
       formats [ "json" ]
       def top_locations
-        top_locations = Rails.cache.fetch("top_locations_cache", expires_in: 1.hour) do
-          Location.select(:id, :name, :city, :state, :machine_count).order(machine_count: :desc).limit(25)
+        top_locations = Rails.cache.fetch("api_top_locations_cache", expires_in: 1.hour) do
+          Location.select(:id, :name, :city, :state, :country, :machine_count).order(machine_count: :desc).limit(25)
         end
 
         return_response(top_locations, nil)

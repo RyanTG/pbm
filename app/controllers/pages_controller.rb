@@ -110,12 +110,12 @@ limit 25")
       UserSubmission.joins(:machine).where(machine_id: @machines_last_year, submission_type: %w[new_lmx], created_at: (Time.now - 1.year).beginning_of_year..Time.now.end_of_year).where(deleted_at: nil).select([ "created_at" ])
     end
 
-    @top_cities = Rails.cache.fetch("top_cities_cache", expires_in: 1.hour) do
+    @top_cities = Rails.cache.fetch("top_cities_with_country_cache", expires_in: 1.hour) do
       Location.select(
         [
-          :city, :state, Arel.star.count.as("location_count")
+          :city, :state, :country, Arel.star.count.as("location_count")
         ]
-      ).order(:location_count).reverse_order.group(:city, :state).limit(10)
+      ).order(:location_count).reverse_order.group(:city, :state, :country).limit(10)
     end
 
     label_order = SUBMISSION_TYPE_LABELS.values
@@ -129,16 +129,16 @@ limit 25")
       Location.maximum(:id) || 0
     end
 
-    @top_cities_by_machine = Rails.cache.fetch("top_cities_by_machine_cache", expires_in: 1.hour) do
+    @top_cities_by_machine = Rails.cache.fetch("top_cities_by_machine_with_country_cache", expires_in: 1.hour) do
       xid = Arel::Table.new("location_machine_xrefs")
       lid = Arel::Table.new("locations")
       Location.select(
         [
-          :city, :state, Arel.star.count.as("machines_count")
+          :city, :state, :country, Arel.star.count.as("machines_count")
         ]
       ).joins(
         Location.arel_table.join(LocationMachineXref.arel_table).on(xid[:location_id].eq(lid[:id])).join_sources
-      ).order(:machines_count).reverse_order.group(:city, :state).limit(10)
+      ).order(:machines_count).reverse_order.group(:city, :state, :country).limit(10)
     end
   end
 

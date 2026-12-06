@@ -343,6 +343,7 @@ describe Api::V1::UsersController, type: :request do
       expect(json.count).to eq(2)
       expect(json[0]['location_id']).to eq(123)
       expect(json[0]['location']['location_type']['name']).to eq('Test Location Type')
+      expect(json[0]['location']['country']).to eq('US')
       expect(json[0]['location']['machines'][0]['name']).to eq('Test Machine Name')
       expect(json[1]['location_id']).to eq(456)
     end

@@ -1036,6 +1036,7 @@ describe Api::V1::LocationsController, type: :request do
       expect(parsed_body.size).to eq(1)
 
       locations = parsed_body['locations']
+      expect(locations[0]['country']).to eq('US')
       expect(response.body).to include('Close_1')
       expect(response.body).to include('5555')
       expect(response.body).to include('45.5261120')
@@ -1383,6 +1384,14 @@ describe Api::V1::LocationsController, type: :request do
       expect(response.body).to include('Administrator')
     end
 
+    it 'includes country with no_details=1 and no_details=2' do
+      get "/api/v1/locations/#{@location.id}.json", params: { no_details: 1 }
+      expect(JSON.parse(response.body)['country']).to eq('US')
+
+      get "/api/v1/locations/#{@location.id}.json", params: { no_details: 2 }
+      expect(JSON.parse(response.body)['country']).to eq('US')
+    end
+
     it 'includes the count of upcoming events with no_details=1 and full details, but not with no_details=2 or metadata_only' do
       FactoryBot.create(:event, location: @location, start_date: Date.current + 3, end_date: Date.current + 3)
       FactoryBot.create(:event, location: @location, start_date: Date.current + 10, end_date: nil)
@@ -1489,6 +1498,7 @@ describe Api::V1::LocationsController, type: :request do
     it 'respects metadata_only and omits all lmx' do
       get "/api/v1/locations/#{@location.id}.json", params: { metadata_only: 1 }
 
+      expect(JSON.parse(response.body)['country']).to eq('US')
       expect(response.body).to include('Satchmo')
       expect(response.body).to_not include('Cleo')
       expect(response.body).to_not include('Deleted Pro')
@@ -1524,17 +1534,14 @@ describe Api::V1::LocationsController, type: :request do
       FactoryBot.create(:location, city: 'Portland', state: 'OR')
       FactoryBot.create(:location, city: 'Portland', state: 'OR')
       FactoryBot.create(:location, city: 'Seattle', state: 'WA')
+      FactoryBot.create(:location, city: 'Paris', state: nil, country: 'FR')
+      FactoryBot.create(:location, city: 'Paris', state: nil, country: 'FR')
+      FactoryBot.create(:location, city: 'Paris', state: nil, country: 'XX')
       get '/api/v1/locations/top_cities.json'
 
-      portland = JSON.parse(response.body)[0]
-      expect(portland['location_count']).to eq(4)
-      expect(portland['city']).to eq('Portland')
-      la = JSON.parse(response.body)[1]
-      expect(la['location_count']).to eq(2)
-      expect(la['city']).to eq('Los Angeles')
-      seattle = JSON.parse(response.body)[2]
-      expect(seattle['location_count']).to eq(1)
-      expect(seattle['city']).to eq('Seattle')
+      rows = JSON.parse(response.body).map { |c| [ c['city'], c['state'], c['country'], c['location_count'] ] }
+      expect(rows[0]).to eq([ 'Portland', 'OR', 'US', 4 ])
+      expect(rows).to contain_exactly([ 'Portland', 'OR', 'US', 4 ], [ 'Los Angeles', 'CA', 'US', 2 ], [ 'Paris', nil, 'FR', 2 ], [ 'Seattle', 'WA', 'US', 1 ], [ 'Paris', nil, 'XX', 1 ])
     end
   end
 
@@ -1550,6 +1557,7 @@ describe Api::V1::LocationsController, type: :request do
       portland = JSON.parse(response.body)[0]
       expect(portland['machines_count']).to eq(2)
       expect(portland['city']).to eq('Portland')
+      expect(portland['country']).to eq('US')
       seattle = JSON.parse(response.body)[1]
       expect(seattle['machines_count']).to eq(1)
       expect(seattle['city']).to eq('Seattle')
@@ -1601,6 +1609,7 @@ describe Api::V1::LocationsController, type: :request do
       expect(response.body).to include('789')
       expect(response.body).to include('Big Time Pinball')
       expect(response.body).to include('345')
+      expect(JSON.parse(response.body)[0]['country']).to eq('US')
     end
   end
 
@@ -1661,8 +1670,18 @@ describe Api::V1::LocationsController, type: :request do
       get '/api/v1/locations/autocomplete_city', params: { name: 'port' }
 
       expect(response.body).to eq(<<HERE.strip)
-[{"label":"Portland, OR","value":"Portland, OR"},{"label":"Portland, ME","value":"Portland, ME"}]
+[{"label":"Portland, OR","value":"Portland, OR","city":"Portland","state":"OR","country":"US"},{"label":"Portland, ME","value":"Portland, ME","city":"Portland","state":"ME","country":"US"}]
 HERE
+    end
+
+    it 'keeps same-named cities in different countries apart' do
+      FactoryBot.create(:location, city: 'Albany', state: 'WA', country: 'US')
+      FactoryBot.create(:location, city: 'Albany', state: 'WA', country: 'AU')
+      FactoryBot.create(:location, city: 'Albany', state: 'WA', country: 'AU')
+
+      get '/api/v1/locations/autocomplete_city', params: { name: 'albany' }
+
+      expect(JSON.parse(response.body).map { |c| c['country'] }).to contain_exactly('US', 'AU')
     end
 
     it 'should return an empty array if no found results' do
@@ -1695,7 +1714,7 @@ HERE
       get '/api/v1/locations/autocomplete', params: { name: 'bar' }
 
       expect(response.body).to eq(<<HERE.strip)
-[{"label":"bar (Portland, OR)","value":"bar","id":#{bar.id}},{"label":"barfoo (Portland, OR)","value":"barfoo","id":#{barfoo.id}}]
+[{"label":"bar (Portland, OR)","value":"bar","id":#{bar.id},"city":"Portland","state":"OR","country":"US"},{"label":"barfoo (Portland, OR)","value":"barfoo","id":#{barfoo.id},"city":"Portland","state":"OR","country":"US"}]
 HERE
     end
 
@@ -1744,17 +1763,13 @@ HERE
       bar = FactoryBot.create(:location, name: "Clark's Castle")
       barfoo = FactoryBot.create(:location, name: 'Clark’s Castle')
 
-      get '/api/v1/locations/autocomplete', params: { name: "Clark's" }
+      expected = [ [ "Clark's Castle (Portland, OR)", bar.id ], [ 'Clark’s Castle (Portland, OR)', barfoo.id ] ]
 
-      expect(response.body).to eq(<<HERE.strip)
-[{"label":"Clark's Castle (Portland, OR)","value":"Clark's Castle","id":#{bar.id}},{"label":"Clark’s Castle (Portland, OR)","value":"Clark’s Castle","id":#{barfoo.id}}]
-HERE
+      get '/api/v1/locations/autocomplete', params: { name: "Clark's" }
+      expect(JSON.parse(response.body).map { |l| [ l['label'], l['id'] ] }).to eq(expected)
 
       get '/api/v1/locations/autocomplete', params: { name: 'Clark’s' }
-
-      expect(response.body).to eq(<<HERE.strip)
-[{"label":"Clark's Castle (Portland, OR)","value":"Clark's Castle","id":#{bar.id}},{"label":"Clark’s Castle (Portland, OR)","value":"Clark’s Castle","id":#{barfoo.id}}]
-HERE
+      expect(JSON.parse(response.body).map { |l| [ l['label'], l['id'] ] }).to eq(expected)
     end
   end
 end

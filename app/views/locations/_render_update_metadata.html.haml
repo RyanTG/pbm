@@ -1,12 +1,13 @@
 %div.metadata[l, :metadata_show]
+  - country = foreign_country_name(l.country)
   - if (l.state.blank? && l.zip.blank?)
-    %div.address_full= [l.street, l.city].join(', ')
+    %div.address_full= [l.street, l.city, country].compact_blank.join(', ')
   - elsif (l.state.blank?)
-    %div.address_full= [l.street, l.city + " " + l.zip].join(', ')
+    %div.address_full= [l.street, l.city + " " + l.zip, country].compact_blank.join(', ')
   - elsif (l.zip.blank?)
-    %div.address_full= [l.street, l.city, l.state].join(', ')
+    %div.address_full= [l.street, l.city, l.state, country].compact_blank.join(', ')
   - else
-    %div.address_full= [l.street, l.city, l.state + " " + l.zip].join(', ')
+    %div.address_full= [l.street, l.city, l.state + " " + l.zip, country].compact_blank.join(', ')
   - if l.location_type || l.display_all_ages? || l.display_payment_type?
     %div.location_meta_row.m_10
       - if l.location_type

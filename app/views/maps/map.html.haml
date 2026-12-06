@@ -6,6 +6,7 @@
         = hidden_field_tag :by_city_name
         = hidden_field_tag :by_state_name
         = hidden_field_tag :by_city_no_state
+        = hidden_field_tag :by_country
         .map_input_search
           - unless mobile_device?
             %span.input_title Search
@@ -189,6 +190,7 @@
     document.getElementById('by_city_name').value = "";
     document.getElementById('by_state_name').value = "";
     document.getElementById('by_city_no_state').value = "";
+    document.getElementById('by_country').value = "";
     document.getElementById('by_location_id').value = "";
     clearButton2.style.display = "none";
   }
@@ -512,6 +514,7 @@
       $('#by_city_name').val('');
       $('#by_state_name').val('');
       $('#by_city_no_state').val('');
+      $('#by_country').val('');
     });
 
     $('#address').autocomplete({
@@ -537,6 +540,7 @@
         } else {
           $('#by_city_no_state').val(ui.item.city);
         }
+        $('#by_country').val(ui.item.country);
       } else {
         $('#address').val(ui.item.name);
         $('#by_location_id').val(ui.item.id);

@@ -7,7 +7,7 @@ class SearchController < ApplicationController
       .autocomplete_by_name(term)
       .map do |l|
         {
-          label: "#{l.name} (#{[ l.city, l.state ].reject(&:blank?).join(', ')})",
+          label: "#{l.name} (#{[ l.city, l.state, helpers.foreign_country_name(l.country) ].compact_blank.join(', ')})",
           name: l.name,
           id: l.id,
           type: "location"
@@ -16,9 +16,9 @@ class SearchController < ApplicationController
 
     cities = Location
       .matching_words(:city, term)
-      .select("DISTINCT ON (city, state) city, state")
-      .order("city, state")
-      .map { |l| { label: l.city_and_state, city: l.city, state: l.state, type: "city" } }
+      .select("DISTINCT ON (city, state, country) city, state, country")
+      .order("city, state, country")
+      .map { |l| { label: [ l.city, l.state, helpers.foreign_country_name(l.country) ].compact_blank.join(", "), city: l.city, state: l.state, country: l.country, type: "city" } }
 
     render json: locations + cities
   end

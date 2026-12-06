@@ -2,6 +2,22 @@ require 'spec_helper'
 
 describe SearchController, type: :controller do
   describe '#autocomplete' do
+    before do
+      request.headers['User-Agent'] = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'
+      Geocoder::Lookup::Test.add_stub('0.0.0.0', [ { 'country_code' => 'US' } ])
+    end
+
+    it 'adds the country to locations and cities outside the viewer country' do
+      FactoryBot.create(:location, name: 'Albany Arcade', city: 'Albany', state: 'WA', country: 'US')
+      FactoryBot.create(:location, name: 'Albany Pinball', city: 'Albany', state: 'WA', country: 'AU')
+
+      get :autocomplete, params: { term: 'albany' }
+
+      results = JSON.parse(response.body)
+      expect(results.select { |r| r['type'] == 'location' }.map { |r| r['label'] }).to contain_exactly('Albany Arcade (Albany, WA)', 'Albany Pinball (Albany, WA, Australia)')
+      expect(results.select { |r| r['type'] == 'city' }.map { |r| [ r['label'], r['country'] ] }).to eq([ [ 'Albany, WA, Australia', 'AU' ], [ 'Albany, WA', 'US' ] ])
+    end
+
     it 'returns empty array for terms shorter than 3 characters' do
       get :autocomplete, params: { term: 'ab' }
       expect(JSON.parse(response.body)).to eq([])

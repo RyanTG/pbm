@@ -43,6 +43,36 @@ describe 'location summary on the map page', type: :request do
     expect(place['amenityFeature']['value']).to eq(2)
   end
 
+  describe 'country in the address' do
+    def address
+      doc.at('#location_summary .address_full').text
+    end
+
+    let(:browser_headers) { { 'User-Agent' => 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' } }
+
+    it 'is omitted when the viewer is in the same country' do
+      get '/map', params: { by_location_id: @location.id }, headers: browser_headers
+      expect(address).to eq('115 NW 5th Ave, Portland, OR 97209')
+    end
+
+    it 'is shown when the viewer is in another country' do
+      Geocoder::Lookup::Test.add_stub('127.0.0.1', [ { 'country_code' => 'CA' } ])
+      get '/map', params: { by_location_id: @location.id }, headers: browser_headers
+      expect(address).to eq('115 NW 5th Ave, Portland, OR 97209, United States')
+    end
+
+    it 'is shown when the viewer country is unknown' do
+      Geocoder::Lookup::Test.add_stub('127.0.0.1', [])
+      get '/map', params: { by_location_id: @location.id }, headers: browser_headers
+      expect(address).to eq('115 NW 5th Ave, Portland, OR 97209, United States')
+    end
+
+    it 'is shown to bots' do
+      get '/map', params: { by_location_id: @location.id }, headers: { 'User-Agent' => 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' }
+      expect(address).to eq('115 NW 5th Ave, Portland, OR 97209, United States')
+    end
+  end
+
   it 'lists upcoming events' do
     FactoryBot.create(:event, location: @location, name: 'Monday Knockout', start_date: Date.current + 3)
     get '/map', params: { by_location_id: @location.id }

@@ -81,7 +81,8 @@ RSpec.configure do |config|
   config.before(:each) do
     DatabaseCleaner.strategy = :transaction
 
-    Geocoder.configure(lookup: :test)
+    Geocoder.configure(lookup: :test, ip_lookup: :test)
+    Geocoder::Lookup::Test.add_stub('127.0.0.1', [ { 'country_code' => 'US' } ])
     Geocoder::Lookup::Test.add_stub(
       '97202', [
       {

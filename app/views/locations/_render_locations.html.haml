@@ -15,12 +15,8 @@
         %div.sub_nav_location[l, :show_location_detail]{:onclick => "showLocationDetail(#{l.id});"}
           %div.name.bold.font22
             = l.name
-          - if (l.state.blank?)
-            %div.address
-              %span.address_name[l, :location_summary] #{[l.street, l.city].join(', ')}
-          - else
-            %div.address
-              %span.address_name[l, :location_summary] #{[l.street, l.city, l.state].join(', ')}
+          %div.address
+            %span.address_name[l, :location_summary] #{[l.street, l.city, l.state, foreign_country_name(l.country)].compact_blank.join(', ')}
           %div.machine_names
             - l.machines.first(5).each do |machine|
               %div

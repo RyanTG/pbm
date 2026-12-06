@@ -13,6 +13,20 @@ describe PagesHelper, type: :helper do
     end
   end
 
+  describe '#top_city_link' do
+    it 'shows the country and links by state when there is one' do
+      link = Nokogiri::HTML.fragment(helper.top_city_link({ 'city' => 'Portland', 'state' => 'OR', 'country' => 'US' })).at('a')
+      expect(link.text).to eq('Portland, OR, United States')
+      expect(link['href']).to eq('/map?by_city_name=Portland&by_state_name=OR')
+    end
+
+    it 'shows the country and links by country when there is no state' do
+      link = Nokogiri::HTML.fragment(helper.top_city_link({ 'city' => 'Saint-Étienne & Co', 'state' => '', 'country' => 'FR' })).at('a')
+      expect(link.text).to eq('Saint-Étienne & Co, France')
+      expect(link['href']).to eq('/map?by_city_no_state=Saint-%C3%89tienne+%26+Co&by_country=FR')
+    end
+  end
+
   describe '#title_for_path' do
     describe 'without region' do
       it 'displays the correct app title' do

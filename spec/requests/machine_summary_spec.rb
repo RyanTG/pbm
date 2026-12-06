@@ -5,6 +5,8 @@ describe 'machine summary on machine pages', type: :request do
     Nokogiri::HTML(response.body).at('#machine_summary')
   end
 
+  let(:browser_headers) { { 'User-Agent' => 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' } }
+
   before do
     group = FactoryBot.create(:machine_group, name: 'Godzilla')
     @pro = FactoryBot.create(:machine, name: 'Godzilla (Pro)', manufacturer: 'Stern', year: 2021, machine_type: 'ss', machine_display: 'lcd', machine_group: group, opdb_id: 'GweeP-MW9Wd', opdb_img: 'https://img.opdb.org/godzilla.jpg', opdb_img_width: 640, opdb_img_height: 480, lmx_count: 3)
@@ -25,7 +27,7 @@ describe 'machine summary on machine pages', type: :request do
   end
 
   it 'renders machine info, rank, versions, cities and counts into the initial HTML' do
-    get '/map', params: { by_machine_id: @premium.id }
+    get '/map', params: { by_machine_id: @premium.id }, headers: browser_headers
 
     expect(summary.at('h1').text).to eq('Godzilla')
     expect(summary.at('.machine_summary_details').text).to eq('Stern · 2021 · Solid state · LCD display')
@@ -36,7 +38,7 @@ describe 'machine summary on machine pages', type: :request do
     expect(summary.css('a').map { |a| [ a.text, a['href'] ] }).to include(
       [ 'Pro', "/map?by_machine_single_id=#{@pro.id}" ],
       [ 'Premium', "/map?by_machine_single_id=#{@premium.id}" ],
-      [ 'Paris, FR (2)', "/map?by_city_no_state=Paris&by_country=FR&by_machine_id=#{@pro.id}" ],
+      [ 'Paris, France (2)', "/map?by_city_no_state=Paris&by_country=FR&by_machine_id=#{@pro.id}" ],
       [ 'Portland, OR (2)', "/map?by_city_name=Portland&by_state_name=OR&by_machine_id=#{@pro.id}" ],
       [ 'Lonely', "/map?by_location_id=#{LocationMachineXref.last.location_id}" ]
     )
@@ -72,7 +74,7 @@ describe 'machine summary on machine pages', type: :request do
     expect(summary.text).not_to include('score logged')
     expect(Nokogiri::HTML(response.body).at('meta[property="og:image"]')['content']).to eq('https://img.opdb.org/godzilla.jpg')
 
-    get '/map_location_data', params: { by_machine_single_id: [ @pro.id ] }, xhr: true
+    get '/map_location_data', params: { by_machine_single_id: [ @pro.id ] }, xhr: true, headers: browser_headers
 
     expect(summary.at('h1').text).to eq('Godzilla (Pro)')
     expect(summary.css('a').map { |a| [ a.text, a['href'] ] }).to include(

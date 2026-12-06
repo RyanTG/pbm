@@ -26,7 +26,7 @@ module Api
           locations,
           "user_fave_locations",
           [ location: { include: { location_type: {}, machines: { except: %i[is_active created_at updated_at machine_group_id ipdb_id opdb_id opdb_img opdb_img_height opdb_img_width display machine_type machine_display ic_eligible] } },
-          except: %i[phone website created_at updated_at zone_id region_id description operator_id is_stern_army country is_active] } ]
+          except: %i[phone website created_at updated_at zone_id region_id description operator_id is_stern_army is_active] } ]
         )
       rescue ActiveRecord::RecordNotFound
         return_response("Unknown user", "errors")

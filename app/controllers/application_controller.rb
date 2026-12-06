@@ -248,6 +248,21 @@ class ApplicationController < ActionController::Base
 
   helper_method :is_bot?
 
+  def viewer_country
+    return @viewer_country if defined?(@viewer_country)
+
+    @viewer_country = if is_bot?
+      nil
+    else
+      ip = Rails.env.development? ? "174.203.131.43" : request.remote_ip
+      Geocoder.search(ip).first&.country_code.presence
+    end
+  rescue StandardError
+    @viewer_country = nil
+  end
+
+  helper_method :viewer_country
+
   def user_life_list_machine_ids
     @user_life_list_machine_ids ||= current_user ? UserMachineXref.where(user_id: current_user.id).pluck(:machine_id).to_set : Set.new
   end

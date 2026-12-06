@@ -26,6 +26,16 @@ HERE
     "#{start_date.strftime('%a, %b %-d')} - #{end_date.strftime('%a, %b %-d, %Y')}"
   end
 
+  def country_name(code)
+    return if code.blank?
+
+    ISO3166::Country[code]&.common_name || code
+  end
+
+  def foreign_country_name(code)
+    country_name(code) unless code == viewer_country
+  end
+
   def search_banner(type, header_text)
     html = <<HERE
   <div id="#{type}_banner" class="search_banner">
