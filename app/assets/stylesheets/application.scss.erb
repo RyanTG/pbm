@@ -1858,14 +1858,16 @@ form select#by_operator_id {
 
 .back_to_results {
   display: none;
+  width: fit-content;
   margin: 5px 0 10px 0;
-  padding: 10px;
+  padding: 8px 14px;
   @include radius(10px);
+  background: var(--purple2);
   color: var(--ahref);
 }
 
 .back_to_results:hover {
-  text-decoration: underline;
+  filter: brightness(0.95);
 }
 
 .left_arrow {
@@ -1967,6 +1969,10 @@ h1.machine_summary_name {
   padding: 0;
   font-size: 15px;
   line-height: 22px;
+}
+
+#locations .machine_summary a {
+  color: var(--brightpurple);
 }
 
 .machine_summary_rank {
