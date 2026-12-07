@@ -86,4 +86,94 @@ describe Api::V1::MachinesController, type: :request do
       expect(response.body).not_to include('Bawb')
     end
   end
+
+  describe '#summary' do
+    before(:each) do
+      group = FactoryBot.create(:machine_group, name: 'Godzilla')
+      @pro = FactoryBot.create(:machine, name: 'Godzilla (Pro)', manufacturer: 'Stern', year: 2021, machine_type: 'ss', machine_display: 'lcd', machine_group: group, opdb_id: 'GweeP-MW9Wd', opdb_img: 'https://img.opdb.org/godzilla.jpg', opdb_img_width: 640, opdb_img_height: 480, lmx_count: 3)
+      @premium = FactoryBot.create(:machine, name: 'Godzilla (Premium)', manufacturer: 'Stern', year: 2021, machine_group: group, lmx_count: 1)
+      FactoryBot.create(:machine, name: 'Jaws', machine_group: nil, lmx_count: 10)
+      @rare = FactoryBot.create(:machine, name: 'Rare', machine_group: nil, lmx_count: 0)
+
+      portland = [ [ 45.5207, -122.6628 ], [ 45.5591, -122.6455 ] ].each_with_index.map { |(lat, lon), i| FactoryBot.create(:location, name: "PDX #{i}", city: 'Portland', state: 'OR', lat: lat, lon: lon) }
+      paris = Array.new(2) { |i| FactoryBot.create(:location, name: "Paris #{i}", city: 'Paris', state: nil, country: 'FR', lat: 48.8566, lon: 2.3522) }
+      @lonely = FactoryBot.create(:location, name: 'Lonely', city: 'Salem', state: 'OR')
+      (portland + paris).each { |l| FactoryBot.create(:location_machine_xref, location: l, machine: @pro) }
+      FactoryBot.create(:location_machine_xref, location: @lonely, machine: @premium, created_at: 1.minute.from_now)
+
+      FactoryBot.create(:user_machine_xref, machine: @pro)
+      FactoryBot.create(:user_machine_xref, machine: @premium)
+      FactoryBot.create(:machine_score_xref, machine_id: @pro.id, location_machine_xref: LocationMachineXref.first)
+    end
+
+    def summary
+      JSON.parse(response.body)['machine_summary']
+    end
+
+    it 'summarizes the whole machine group' do
+      get "/api/v1/machines/#{@premium.id}/summary.json"
+
+      expect(summary).to include(
+        'machine_id' => @premium.id,
+        'canonical_id' => @pro.id,
+        'name' => 'Godzilla',
+        'group_name' => 'Godzilla',
+        'version_only' => false,
+        'machine_ids' => [ @pro.id, @premium.id ],
+        'image' => { 'url' => 'https://img.opdb.org/godzilla.jpg', 'width' => 640, 'height' => 480 },
+        'opdb_id' => 'GweeP-MW9Wd',
+        'details' => [ 'Stern', 2021, 'Solid state', 'LCD display' ],
+        'versions' => [ { 'label' => 'Pro', 'machine_id' => @pro.id }, { 'label' => 'Premium', 'machine_id' => @premium.id } ],
+        'rank' => 2,
+        'top_cities' => [
+          { 'city' => 'Paris', 'state' => nil, 'country' => 'FR', 'location_count' => 2, 'bounds' => { 'sw_lat' => 48.8566, 'sw_lon' => 2.3522, 'ne_lat' => 48.8566, 'ne_lon' => 2.3522 } },
+          { 'city' => 'Portland', 'state' => 'OR', 'country' => 'US', 'location_count' => 2, 'bounds' => { 'sw_lat' => 45.5207, 'sw_lon' => -122.6628, 'ne_lat' => 45.5591, 'ne_lon' => -122.6455 } }
+        ],
+        'life_list_count' => 2,
+        'score_count' => 1
+      )
+      expect(summary['last_added']).to include('location_id' => @lonely.id, 'name' => 'Lonely', 'city' => 'Salem', 'state' => 'OR')
+      expect(summary['last_added']['created_at']).to be_present
+    end
+
+    it 'scopes to one version with version_only' do
+      get "/api/v1/machines/#{@premium.id}/summary.json", params: { version_only: 1 }
+
+      expect(summary).to include(
+        'name' => 'Godzilla (Premium)',
+        'group_name' => 'Godzilla',
+        'version_only' => true,
+        'machine_ids' => [ @premium.id ],
+        'details' => [ 'Stern', 2021 ],
+        'image' => { 'url' => 'https://img.opdb.org/godzilla.jpg', 'width' => 640, 'height' => 480 },
+        'rank' => 2,
+        'top_cities' => [],
+        'life_list_count' => 1,
+        'score_count' => 0
+      )
+      expect(summary['last_added']['location_id']).to eq(@lonely.id)
+    end
+
+    it 'ignores version_only for ungrouped machines and handles missing data' do
+      get "/api/v1/machines/#{@rare.id}/summary.json", params: { version_only: 1 }
+
+      expect(summary).to include(
+        'name' => 'Rare',
+        'version_only' => false,
+        'image' => nil,
+        'versions' => [],
+        'rank' => nil,
+        'top_cities' => [],
+        'last_added' => nil,
+        'life_list_count' => 0,
+        'score_count' => 0
+      )
+    end
+
+    it 'returns an error for an unknown machine' do
+      get '/api/v1/machines/-1/summary.json'
+
+      expect(JSON.parse(response.body)['errors']).to eq('Failed to find machine')
+    end
+  end
 end

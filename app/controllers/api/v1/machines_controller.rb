@@ -37,6 +37,19 @@ module Api
 
         return_response(machines, "machines", nil, nil, 200, except)
       end
+
+      api :GET, "/api/v1/machines/:id/summary.json", "Fetch a summary of a machine"
+      description "Details, versions, popularity rank, top cities (each with a bounding box of its locations), last location added, and life list and score counts. Covers the whole machine group unless version_only is set. Stats are cached for an hour."
+      param :id, Integer, desc: "ID of the machine", required: true
+      param :version_only, Integer, desc: "Summarize only this version, not its whole machine group", required: false
+      formats [ "json" ]
+      def summary
+        machine = Machine.find(params[:id])
+
+        render json: { machine_summary: MachineSummary.new(machine, version_only: ActiveModel::Type::Boolean.new.cast(params[:version_only]) && machine.machine_group_id.present?) }
+      rescue ActiveRecord::RecordNotFound
+        return_response("Failed to find machine", "errors")
+      end
     end
   end
 end

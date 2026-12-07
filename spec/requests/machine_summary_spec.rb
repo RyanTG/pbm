@@ -94,11 +94,33 @@ describe 'machine summary on machine pages', type: :request do
     expect(summary.text).not_to include('Versions', 'Most found in', 'Last added', 'life list', 'Find machine tips')
   end
 
-  it 'is not shown with other filters or on location pages' do
-    get '/map', params: { by_machine_id: @pro.id, by_type_id: [ 1 ] }
+  it 'is shown alongside other filters' do
+    get '/map', params: { by_machine_id: @pro.id, by_city_name: 'Portland', by_state_name: 'OR', by_at_least_n_machines: 5, manufacturer: [ 'Stern' ] }
+    expect(summary.at('h1').text).to eq('Godzilla')
+
+    get '/map_location_data', params: { by_machine_id: [ @pro.id ], by_type_id: [ 1 ] }, xhr: true
+    expect(summary.at('h1').text).to eq('Godzilla')
+  end
+
+  it 'is shown with the Insider Connected machine filter' do
+    get '/map', params: { by_machine_id_ic: @pro.id }
+    expect(summary.at('h1').text).to eq('Godzilla')
+
+    get '/map_location_data', params: { by_machine_single_id_ic: [ @premium.id ] }, xhr: true
+    expect(summary.at('h1').text).to eq('Godzilla (Premium)')
+  end
+
+  it 'is not shown for multiple machines or on location pages' do
+    get '/map', params: { by_machine_id: [ @pro.id, @popular.id ] }
+    expect(summary).to be_nil
+
+    get '/map', params: { by_machine_id: @pro.id, by_machine_single_id: @popular.id }
     expect(summary).to be_nil
 
     get '/map', params: { by_location_id: Location.first.id }
+    expect(summary).to be_nil
+
+    get '/map_location_data', params: { by_location_id: [ Location.first.id ], by_machine_id: [ @pro.id ] }, xhr: true
     expect(summary).to be_nil
   end
 end

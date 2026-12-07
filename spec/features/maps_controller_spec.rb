@@ -242,11 +242,11 @@ describe MapsController do
       expect(response.body).to include('document.title = "Godzilla (Premium) - Where to Play - Pinball Map"')
     end
 
-    it 'is skipped when other filters are combined with the machine' do
+    it 'canonicalizes to the machine page when other filters are combined with the machine' do
       get map_path, params: { by_machine_id: @pro.id, by_city_name: 'Portland' }
 
-      expect(response.body).not_to include('Where to Play')
-      expect(response.body).not_to include('rel="canonical"')
+      expect(response.body).to include('<title>Godzilla - Where to Play - Pinball Map</title>')
+      expect(response.body).to include(%(<link href="https://www.example.com/map?by_machine_id=#{@pro.id}" rel="canonical">))
     end
   end
 

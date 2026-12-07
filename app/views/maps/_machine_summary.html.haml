@@ -23,7 +23,7 @@
     %p.machine_summary_row
       %span.bold Last added:
       = link_to added[:name], map_path(by_location_id: added[:location_id])
-      = "(#{[added[:city], added[:state]].compact_blank.join(', ')}), #{time_ago_in_words(added[:at])} ago"
+      = "(#{[added[:city], added[:state]].compact_blank.join(', ')}), #{time_ago_in_words(added[:created_at])} ago"
   - counts = []
   - counts << (s[:life_list_count] == 1 ? "On 1 player's life list" : "On #{number_with_delimiter(s[:life_list_count])} players' life lists") if s[:life_list_count].positive?
   - counts << "#{number_with_delimiter(s[:score_count])} #{'score'.pluralize(s[:score_count])} logged" if s[:score_count].positive?

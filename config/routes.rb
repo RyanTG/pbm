@@ -11,7 +11,11 @@ Rails.application.routes.draw do
       resources :location_types, only: [ :index, :show ]
       resources :machine_conditions, only: [ :destroy, :update ]
       resources :events, only: [ :index, :show ]
-      resources :machines, only: [ :index, :show ]
+      resources :machines, only: [ :index, :show ] do
+        member do
+          get :summary
+        end
+      end
       resources :machine_groups, only: [ :index, :show ]
       resources :operators, only: [ :index, :show ]
       resources :statuses, only: [ :index, :show ]
