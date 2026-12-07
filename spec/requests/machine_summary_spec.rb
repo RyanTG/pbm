@@ -39,7 +39,7 @@ describe 'machine summary on machine pages', type: :request do
       [ 'Pro', "/map?by_machine_single_id=#{@pro.id}" ],
       [ 'Premium', "/map?by_machine_single_id=#{@premium.id}" ],
       [ 'Paris, France (2)', "/map?by_city_no_state=Paris&by_country=FR&by_machine_id=#{@pro.id}" ],
-      [ 'Portland, OR (2)', "/map?by_city_name=Portland&by_state_name=OR&by_machine_id=#{@pro.id}" ],
+      [ 'Portland, OR (2)', "/map?by_city_name=Portland&by_state_name=OR&by_country=US&by_machine_id=#{@pro.id}" ],
       [ 'Lonely', "/map?by_location_id=#{LocationMachineXref.last.location_id}" ]
     )
     expect(summary.text).not_to include('Salem, OR (')
@@ -78,7 +78,7 @@ describe 'machine summary on machine pages', type: :request do
 
     expect(summary.at('h1').text).to eq('Godzilla (Pro)')
     expect(summary.css('a').map { |a| [ a.text, a['href'] ] }).to include(
-      [ 'Portland, OR (2)', "/map?by_city_name=Portland&by_state_name=OR&by_machine_single_id=#{@pro.id}" ],
+      [ 'Portland, OR (2)', "/map?by_city_name=Portland&by_state_name=OR&by_country=US&by_machine_single_id=#{@pro.id}" ],
       [ 'Premium', "/map?by_machine_single_id=#{@premium.id}" ]
     )
     expect(summary.text).to include('1 score logged')

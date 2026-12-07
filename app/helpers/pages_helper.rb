@@ -18,7 +18,7 @@ module PagesHelper
   end
 
   def top_city_link(row)
-    query = row["state"].present? ? { by_city_name: row["city"], by_state_name: row["state"] } : { by_city_no_state: row["city"], by_country: row["country"] }
+    query = row["state"].present? ? { by_city_name: row["city"], by_state_name: row["state"], by_country: row["country"] } : { by_city_no_state: row["city"], by_country: row["country"] }
     link_to [ row["city"], row["state"], country_name(row["country"]) ].compact_blank.join(", "), map_path(query)
   end
 

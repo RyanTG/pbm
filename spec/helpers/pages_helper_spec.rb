@@ -17,7 +17,7 @@ describe PagesHelper, type: :helper do
     it 'shows the country and links by state when there is one' do
       link = Nokogiri::HTML.fragment(helper.top_city_link({ 'city' => 'Portland', 'state' => 'OR', 'country' => 'US' })).at('a')
       expect(link.text).to eq('Portland, OR, United States')
-      expect(link['href']).to eq('/map?by_city_name=Portland&by_state_name=OR')
+      expect(link['href']).to eq('/map?by_city_name=Portland&by_country=US&by_state_name=OR')
     end
 
     it 'shows the country and links by country when there is no state' do
