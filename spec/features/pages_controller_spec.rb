@@ -46,6 +46,26 @@ describe PagesController do
     end
   end
 
+  describe 'Stats top 25 machines', type: :feature do
+    it 'combines machine group versions under the group name and counts ungrouped machines alone' do
+      group = FactoryBot.create(:machine_group, name: 'Fallout')
+      pro = FactoryBot.create(:machine, name: 'Fallout (Pro)', manufacturer: 'Stern', year: 2025, machine_group: group, lmx_count: 5)
+      FactoryBot.create(:machine, name: 'Fallout (LE)', manufacturer: 'Stern', year: 2025, machine_group: group, lmx_count: 2)
+      solo = FactoryBot.create(:machine, name: 'Eight Ball', manufacturer: 'Bally', year: 1977, machine_group: nil, lmx_count: 6)
+      mm_group = FactoryBot.create(:machine_group, name: 'Medieval Madness')
+      FactoryBot.create(:machine, name: 'Medieval Madness (Remake LE)', manufacturer: 'Chicago Gaming', year: 2016, machine_group: mm_group, lmx_count: 3)
+      FactoryBot.create(:machine, name: 'Medieval Madness', manufacturer: 'Williams', year: 1997, machine_group: mm_group, lmx_count: 1)
+
+      visit '/stats'
+
+      expect(page).to have_link('Fallout (Stern, 2025)', href: "/map?by_machine_id=#{pro.id}")
+      expect(page).to have_link('Eight Ball (Bally, 1977)', href: "/map?by_machine_id=#{solo.id}")
+      expect(page).to have_link('Medieval Madness (Williams, 1997)')
+      expect(page).not_to have_content('Fallout (Pro)')
+      expect(page).to have_content(/Fallout \(Stern, 2025\)\s*7\s*Eight Ball \(Bally, 1977\)\s*6\s*Medieval Madness \(Williams, 1997\)\s*4/)
+    end
+  end
+
   describe 'Links', type: :feature, js: true do
     it 'shows links in a region' do
       chicago = FactoryBot.create(:region, name: 'chicago', full_name: 'Chicago')

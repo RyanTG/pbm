@@ -54,22 +54,7 @@ class PagesController < ApplicationController
   end
 
   def stats
-    @top_25 = Rails.cache.fetch("top_25_cache", expires_in: 1.hour) do
-      ActiveRecord::Base.connection.exec_query("
-select
-  left(m.opdb_id,5) as opdb_id,
-  split_part(min(m.name), ' (', 1) as machine_name,
-  (array_agg(m.manufacturer ORDER BY m.year ASC))[1] as manufacturer,
-  min(m.year) as year,
-  min(m.id) as id,
-  count(*) as machine_count
-from
-  location_machine_xrefs lmx inner join machines m on m.id=lmx.machine_id
-  where m.opdb_id is not null
-group by 1
-order by 6 desc
-limit 25")
-    end
+    @top_25 = Rails.cache.fetch("top_25_machines", expires_in: 1.hour) { Machine.top_by_location_count(25) }
 
     @locations_count_total = Location.all.count
     @machines_count_total = LocationMachineXref.all.count

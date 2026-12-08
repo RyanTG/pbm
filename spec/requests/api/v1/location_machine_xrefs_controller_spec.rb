@@ -507,24 +507,12 @@ describe Api::V1::LocationMachineXrefsController, type: :request do
   end
 
   describe '#top_n_machines' do
-    it 'sends back the top N machines' do
-      chicago = FactoryBot.create(:region)
-
-      first_machine = FactoryBot.create(:machine, id: 1111, name: 'machine 1 (LE)', opdb_id: 'b33fy-ch33s')
-      second_machine = FactoryBot.create(:machine, id: 2222, name: 'machine 1 (Pro)', opdb_id: 'b33fy-t2cos')
-      third_machine = FactoryBot.create(:machine, id: 3333, name: 'machine 2', opdb_id: 'ch33s')
-      fourth_machine = FactoryBot.create(:machine, id: 4444, name: 'machine 3', opdb_id: 'gr@vy')
-
-      2.times do |index|
-        FactoryBot.create(:location_machine_xref, machine: first_machine, location: FactoryBot.create(:location, id: 111 + index, region: chicago))
-      end
-
-      2.times do |index|
-        FactoryBot.create(:location_machine_xref, machine: second_machine, location: FactoryBot.create(:location, id: 222 + index, region: chicago))
-        FactoryBot.create(:location_machine_xref, machine: third_machine, location: FactoryBot.create(:location, id: 333 + index, region: chicago))
-      end
-
-      FactoryBot.create(:location_machine_xref, machine: fourth_machine, location: FactoryBot.create(:location, id: 444, region: chicago))
+    it 'sends back the top N machines, combining machine group versions' do
+      group = FactoryBot.create(:machine_group, name: 'machine 1')
+      FactoryBot.create(:machine, id: 1111, name: 'machine 1 (LE)', manufacturer: 'Stern', year: 2020, opdb_id: 'b33fy-ch33s', machine_group: group, lmx_count: 2)
+      FactoryBot.create(:machine, id: 2222, name: 'machine 1 (Remake)', manufacturer: 'CGC', year: 2021, opdb_id: 'b33fy-t2cos', machine_group: group, lmx_count: 2)
+      FactoryBot.create(:machine, id: 3333, name: 'machine 2', manufacturer: 'Bally', year: 1980, machine_group: nil, lmx_count: 3)
+      FactoryBot.create(:machine, id: 4444, name: 'machine 3', machine_group: nil, lmx_count: 1)
 
       get '/api/v1/location_machine_xrefs/top_n_machines.json?n=2'
       expect(response).to be_successful
@@ -532,8 +520,8 @@ describe Api::V1::LocationMachineXrefsController, type: :request do
       machines = JSON.parse(response.body)['machines']
       expect(machines.size).to eq(2)
 
-      expect(machines[0]['machine_name']).to eq('machine 1')
-      expect(machines[1]['machine_name']).to eq('machine 2')
+      expect(machines[0]).to include('machine_name' => 'machine 1', 'manufacturer' => 'Stern', 'year' => 2020, 'machine_count' => 4, 'opdb_id' => 'b33fy')
+      expect(machines[1]).to include('machine_name' => 'machine 2', 'manufacturer' => 'Bally', 'year' => 1980, 'machine_count' => 3)
     end
 
     it 'defaults to top 25' do

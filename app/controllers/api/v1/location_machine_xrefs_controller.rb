@@ -161,27 +161,10 @@ module Api
       def top_n_machines
         top_n = params[:n].to_i.zero? ? DEFAULT_TOP_N_MACHINES : params[:n].to_i
 
-        records_request = ActiveRecord::Base.connection.exec_query(<<HERE).to_a
-select
-  left(m.opdb_id,5) as opdb_id,
-  split_part(min(m.name), ' (', 1) as machine_name,
-  (array_agg(m.manufacturer ORDER BY m.year ASC))[1] as manufacturer,
-  min(m.year) as year,
-  count(*) as machine_count
-from
-  location_machine_xrefs lmx inner join machines m on m.id=lmx.machine_id
-  where m.opdb_id is not null
-group by 1
-order by 5 desc
-limit #{top_n}
-HERE
-
-        if top_n == DEFAULT_TOP_N_MACHINES
-          records_array = Rails.cache.fetch("top_25_cache", expires_in: 1.hour) do
-            records_request
-          end
+        records_array = if top_n == DEFAULT_TOP_N_MACHINES
+          Rails.cache.fetch("top_25_machines", expires_in: 1.hour) { Machine.top_by_location_count(top_n) }
         else
-          records_array = records_request
+          Machine.top_by_location_count(top_n)
         end
 
         return_response(records_array, "machines")

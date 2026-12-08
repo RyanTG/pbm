@@ -92,7 +92,7 @@ class Region < ApplicationRecord
   end
 
   def machines_count
-    LocationMachineXref.count_by_sql "select count(*) from location_machine_xrefs lmx inner join locations l on (lmx.location_id = l.id) where l.region_id=#{id}"
+    LocationMachineXref.count_by_sql "select count(*) from location_machine_xrefs lmx inner join locations l on (lmx.location_id = l.id) where l.region_id=#{id} and lmx.deleted_at is null"
   end
 
   def available_search_sections

@@ -87,6 +87,23 @@ class Machine < ApplicationRecord
     machine_group_id ? Machine.where("machine_group_id = ?", machine_group_id).to_a : [ self ]
   end
 
+  def self.top_by_location_count(limit)
+    sql = <<~SQL
+      SELECT
+        COALESCE(MIN(mg.name), MIN(m.name)) AS machine_name,
+        (ARRAY_AGG(m.manufacturer ORDER BY m.year ASC NULLS LAST))[1] AS manufacturer,
+        MIN(m.year) AS year,
+        MIN(m.id) AS id,
+        LEFT(MIN(m.opdb_id), 5) AS opdb_id,
+        SUM(m.lmx_count) AS machine_count
+      FROM machines m LEFT JOIN machine_groups mg ON mg.id = m.machine_group_id
+      GROUP BY COALESCE('g' || m.machine_group_id, 'm' || m.id)
+      ORDER BY machine_count DESC
+      LIMIT ?
+    SQL
+    connection.exec_query(sanitize_sql_array([ sql, limit.to_i ])).to_a
+  end
+
   def self.tag_with_opdb_type_json(opdb_json)
     json = JSON.parse(opdb_json)
     combined_machines = json["machines"] + json["aliases"]
