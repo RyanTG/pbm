@@ -94,6 +94,18 @@ describe 'machine summary on machine pages', type: :request do
     expect(summary.text).not_to include('Versions', 'Most found in', 'Last added', 'life list', 'Find machine tips')
   end
 
+  it 'still shows life list and score counts for a machine at no locations' do
+    gone = FactoryBot.create(:machine, name: 'Gone', machine_group: nil, lmx_count: 0)
+    FactoryBot.create(:user_machine_xref, machine: gone)
+    FactoryBot.create(:machine_score_xref, machine_id: gone.id, location_machine_xref: nil)
+
+    get '/map', params: { by_machine_id: gone.id }
+
+    expect(summary.at('.machine_summary_rank').text).to eq('Not currently at any locations')
+    expect(summary.text).to include("On 1 player's life list · 1 score logged")
+    expect(summary.text).not_to include('Most found in', 'Last added')
+  end
+
   it 'is shown alongside other filters' do
     get '/map', params: { by_machine_id: @pro.id, by_city_name: 'Portland', by_state_name: 'OR', by_at_least_n_machines: 5, manufacturer: [ 'Stern' ] }
     expect(summary.at('h1').text).to eq('Godzilla')

@@ -10,6 +10,8 @@
         %p.machine_summary_details= s[:details].join(' · ')
       - if s[:rank]
         %p.machine_summary_rank= "#{"#{s[:group_name]} is the " if s[:version_only]}##{number_with_delimiter(s[:rank])} most common machine on Pinball Map"
+      - else
+        %p.machine_summary_rank Not currently at any locations
   - if s[:versions].any?
     %p.machine_summary_row
       %span.bold Versions:
