@@ -39,7 +39,7 @@
           = image_tag('icons/web.svg', :class => 'meta_icon location_action_icon')
           %span Website
       - if l.place_id?
-        = link_to "https://www.google.com/maps/place/?q=place_id:" + l.place_id, :class => 'location_action_button', :target => 'blank' do
+        = link_to "https://www.google.com/maps/search/?" + { api: 1, query: l.name, query_place_id: l.place_id }.to_query, :class => 'location_action_button', :target => 'blank' do
           = image_tag('icons/clock-time-four-outline.svg', :class => 'meta_icon location_action_icon')
           %span Hours
   - if !l.description.blank?
